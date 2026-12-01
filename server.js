@@ -39,6 +39,7 @@ http.createServer(async (req, res) => {
       ['/', '/health'].includes(url.pathname)) {
     return responder(200, {
       ok: true,
+      version: '3.1-diagnostico',
       servidor: 'Robot Digital KD activo',
       geminiConfigurado: Boolean(apiKey),
       accesoConfigurado: Boolean(accessKey)
@@ -86,6 +87,8 @@ http.createServer(async (req, res) => {
       });
     }
 
+    console.log('Iniciando solicitud a Gemini');
+
     const respuesta = await fetch(
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
       {
@@ -108,6 +111,8 @@ http.createServer(async (req, res) => {
       }
     );
 
+    console.log('Estado Gemini:', respuesta.status);
+
     if (!respuesta.ok) {
       return responder(502, {
         error: 'Error de Gemini',
@@ -121,14 +126,31 @@ http.createServer(async (req, res) => {
       ?.content?.parts?.map(p => p.text || '')
       .join('') || '';
 
+    if (!texto.trim()) {
+      console.warn('Gemini devolvió una respuesta vacía');
+      return responder(502, {
+        error: 'Gemini no devolvió contenido'
+      });
+    }
+
+    console.log('Contenido generado correctamente');
+
     return responder(200, { texto });
 
   } catch (error) {
+    console.error(
+      'Error IA:',
+      error.name,
+      error.cause?.code || ''
+    );
+
     return responder(500, {
-      error: 'No se pudo generar contenido'
+      error: error.name === 'TimeoutError'
+        ? 'Gemini tardó demasiado en responder'
+        : 'No se pudo generar contenido'
     });
   }
 
 }).listen(port, '0.0.0.0', () => {
-  console.log('Robot Digital KD activo');
+  console.log('Robot Digital KD 3.1 activo');
 });
