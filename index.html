@@ -1,1 +1,265 @@
 
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robot Digital KD 3.0</title>
+<style>
+*{box-sizing:border-box}
+body{font:16px system-ui;background:#101827;color:#eef4ff;margin:0;padding:20px}
+main{max-width:650px;margin:auto}
+section{background:#1e293b;padding:20px;border-radius:16px;margin:16px 0}
+input,textarea,button,select{font:inherit;width:100%;padding:12px;border-radius:8px;border:1px solid #64748b;margin:6px 0}
+button{background:#99f6e4;color:#102a30;font-weight:bold;border:0}
+button:disabled{opacity:.5}
+textarea{min-height:140px}
+h2{color:#99f6e4}
+small{color:#b9c8dc}
+li{margin:12px 0;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>🤖 Robot Digital KD</h1>
+<p>Tu oficina digital · Versión 3.0</p>
+
+<section>
+<h2>🔐 Acceso privado a la IA</h2>
+<input id="clave" type="password" placeholder="Tu ROBOT_ACCESS_KEY" autocomplete="off">
+<button onclick="verificar()">Verificar servidor</button>
+<p id="conexion">Pendiente de verificación</p>
+<small>Introduce tu clave de acceso de Render, no la clave de Gemini.</small>
+</section>
+
+<section>
+<h2>✨ Generador de publicidad IA</h2>
+<label>Red social</label>
+<select id="red">
+<option>TikTok</option>
+<option>Facebook</option>
+<option>Instagram</option>
+<option>WhatsApp</option>
+</select>
+<label>Producto o servicio</label>
+<input id="producto" placeholder="Ej. Marketing digital">
+<label>Beneficio real</label>
+<input id="beneficio" placeholder="Ej. Aprende desde casa">
+<label>Estilo</label>
+<select id="estilo">
+<option>Llamativo</option>
+<option>Profesional</option>
+<option>Emotivo</option>
+<option>Motivador</option>
+<option>Corto y directo</option>
+</select>
+<label>Llamada a la acción</label>
+<input id="contacto" value="Escríbeme para más información">
+<button onclick="generar(this)">✨ Generar anuncio con IA</button>
+<textarea id="resultado" placeholder="Tu anuncio aparecerá aquí"></textarea>
+<button onclick="copiar('resultado')">Copiar anuncio</button>
+</section>
+
+<section>
+<h2>💬 Asistente de clientes</h2>
+<textarea id="cliente" placeholder="Mensaje del cliente"></textarea>
+<textarea id="contexto" placeholder="Información real de tu servicio, precio y condiciones"></textarea>
+<select id="tono">
+<option>Natural y cercano</option>
+<option>Profesional</option>
+<option>Firme y transparente</option>
+<option>Amable y motivador</option>
+</select>
+<button onclick="responderCliente(this)">Generar respuesta con IA</button>
+<textarea id="respuesta" placeholder="Respuesta sugerida"></textarea>
+<button onclick="copiar('respuesta')">Copiar respuesta</button>
+</section>
+
+<section>
+<h2>📅 Planificador de contenido</h2>
+<input id="fecha" type="date">
+<select id="redAgenda">
+<option>TikTok</option>
+<option>Facebook</option>
+<option>Instagram</option>
+<option>WhatsApp</option>
+</select>
+<input id="tarea" placeholder="Publicación pendiente">
+<button onclick="agregar()">Guardar publicación</button>
+<ul id="agenda"></ul>
+<small>Calendario local. No publica automáticamente.</small>
+</section>
+
+<section>
+<h2>💰 Ingresos reales</h2>
+<h1 id="total">Q0.00 · USD $0.00</h1>
+<select id="moneda">
+<option value="GTQ">Quetzales</option>
+<option value="USD">Dólares</option>
+</select>
+<input id="concepto" placeholder="Concepto del pago">
+<input id="monto" type="number" min="0.01" step="0.01" placeholder="Monto recibido">
+<button onclick="ingreso()">Registrar pago recibido</button>
+<ul id="pagos"></ul>
+<small>Registro manual de pagos reales.</small>
+</section>
+
+<section>
+<h2>⚙️ Estado del robot</h2>
+<p>Servidor: Render</p>
+<p>Inteligencia artificial: Gemini</p>
+<p>Redes sociales: conexión pendiente</p>
+<p>Monetización automática: no activada</p>
+<small>Los datos se guardan en este navegador. El robot no genera dinero automáticamente.</small>
+</section>
+</main>
+
+<script>
+const API='https://robot-digital-kd-server.onrender.com';
+const $=id=>document.getElementById(id);
+
+async function verificar(){
+$('conexion').textContent='Verificando servidor...';
+try{
+const r=await fetch(API+'/health');
+if(!r.ok)throw Error('Servidor no disponible');
+const d=await r.json();
+$('conexion').textContent=d.ok&&d.geminiConfigurado&&d.accesoConfigurado
+?'Configuración correcta. Falta probar la IA.'
+:'Configuración incompleta';
+}catch{
+$('conexion').textContent='No se pudo conectar al servidor';
+}
+}
+
+async function consultarIA(prompt){
+const clave=$('clave').value.trim();
+if(!clave)throw Error('Introduce tu clave de acceso');
+const r=await fetch(API+'/generar',{
+method:'POST',
+headers:{
+'Content-Type':'application/json',
+'Authorization':'Bearer '+clave
+},
+body:JSON.stringify({prompt}),
+signal:AbortSignal.timeout(120000)
+});
+const d=await r.json();
+if(!r.ok)throw Error((d.error||'Error del servidor')+(d.estado?' ('+d.estado+')':''));
+if(!d.texto)throw Error('Gemini no devolvió contenido');
+$('conexion').textContent='IA funcionando correctamente';
+return d.texto;
+}
+
+async function ejecutar(btn,prompt,id){
+btn.disabled=true;
+const anterior=btn.textContent;
+btn.textContent='Generando...';
+$(id).value='';
+try{
+$(id).value=await consultarIA(prompt);
+}catch(e){
+$(id).value='Error: '+e.message;
+}finally{
+btn.disabled=false;
+btn.textContent=anterior;
+}
+}
+
+function generar(btn){
+const x=$('producto').value.trim();
+const b=$('beneficio').value.trim();
+if(!x||!b)return alert('Completa producto y beneficio');
+const prompt='Crea publicidad en español para '+$('red').value+
+'. Producto: '+x+
+'. Beneficio real: '+b+
+'. Estilo: '+$('estilo').value+
+'. Llamada a la acción: '+$('contacto').value+
+'. Incluye un gancho atractivo. No inventes testimonios ni garantices ingresos.';
+ejecutar(btn,prompt,'resultado');
+}
+
+function responderCliente(btn){
+const m=$('cliente').value.trim();
+const c=$('contexto').value.trim();
+if(!m||!c)return alert('Completa ambos campos');
+ejecutar(btn,'Redacta una respuesta en español. Tono: '+$('tono').value+
+'. Información real: '+c+
+'. Mensaje del cliente: '+m+
+'. No inventes precios ni garantías.','respuesta');
+}
+
+async function copiar(id){
+try{
+await navigator.clipboard.writeText($(id).value);
+alert('Texto copiado');
+}catch{
+$(id).select();
+alert('Selecciona Copiar');
+}
+}
+
+function leer(k){
+try{
+const d=JSON.parse(localStorage.getItem(k)||'[]');
+return Array.isArray(d)?d:[];
+}catch{return []}
+}
+
+let a=leer('kdAgenda');
+let p=leer('kdPagos');
+
+function guardar(){
+try{
+localStorage.setItem('kdAgenda',JSON.stringify(a));
+localStorage.setItem('kdPagos',JSON.stringify(p));
+}catch{
+alert('No se pudieron guardar los datos');
+}
+mostrar();
+}
+
+function agregar(){
+if(!$('fecha').value||!$('tarea').value.trim())return alert('Completa fecha y publicación');
+a.push({f:$('fecha').value,t:$('tarea').value,r:$('redAgenda').value});
+$('tarea').value='';
+guardar();
+}
+
+function ingreso(){
+const n=Number($('monto').value);
+if(!Number.isFinite(n)||n<=0||!$('concepto').value.trim())return alert('Completa concepto y monto positivo');
+p.push({t:$('concepto').value,n,m:$('moneda').value});
+$('monto').value='';
+$('concepto').value='';
+guardar();
+}
+
+function lista(id,arr,fmt){
+$(id).replaceChildren();
+arr.forEach((v,i)=>{
+const li=document.createElement('li');
+li.textContent=fmt(v);
+const b=document.createElement('button');
+b.textContent='Eliminar';
+b.onclick=()=>{
+if(confirm('¿Eliminar registro?')){
+arr.splice(i,1);
+guardar();
+}
+};
+li.append(b);
+$(id).append(li);
+});
+}
+
+function mostrar(){
+lista('agenda',a,v=>v.f+' · '+(v.r||'')+' · '+v.t);
+lista('pagos',p,v=>v.t+' · '+(v.m==='USD'?'USD $':'Q')+Number(v.n).toFixed(2));
+$('total').textContent='Q'+p.filter(v=>v.m!=='USD').reduce((s,v)=>s+Number(v.n),0).toFixed(2)+' · USD $'+p.filter(v=>v.m==='USD').reduce((s,v)=>s+Number(v.n),0).toFixed(2);
+}
+mostrar();
+</script>
+</body>
+</html>
